@@ -1,10 +1,10 @@
-# Moving a live agent workspace from OpenBot to Hermes
+# Hermes Agent: A Self-Hosted Workspace on a Linux VPS
 
 **Tim Smykov · Systems integration · December 2026**
 
-I could stop the old agent container and still break a browser session hours later. The browser was running independently, but the code that opened the next session lived inside the old installation. A successful health check on an existing connection would miss that dependency.
+I deployed [Hermes Agent](https://github.com/NousResearch/hermes-agent) on a Linux VPS and configured three profiles for personal reports, study coordination and infrastructure checks. I connected Desktop and Telegram to the gateway and enabled eight recurring jobs across the three profiles.
 
-I moved my personal workflows to [Hermes Agent](https://github.com/NousResearch/hermes-agent) on a Linux VPS. The hard part was deciding what should move with the agent, what should survive the next change of agent, and how to prove the difference.
+One workflow illustrates how the pieces fit together. A scheduled storage check writes a report to the Hermes Inbox. A separate service archives the completed report in Gbrain. If that service retries, I want one searchable copy in Gbrain and the original still available in Hermes.
 
 ## What runs where
 
@@ -30,25 +30,25 @@ flowchart TB
 
 This is a logical view of the paths used in the case. The profiles share a host. They organize work and tool access, but they are not independent security sandboxes.
 
-## Three decisions that shaped the migration
+## Deployment decisions
 
-### 1. Test a new session with the old installation out of reach
+### 1. Test browser access with a fresh client
 
-I moved the browser library and its transport into a shared runtime and updated the consumers. Before removing the old installation, I made its directory inaccessible to the test processes and exercised the loader and remote client. That test asked a more useful question than “Is Chrome up?”: **Can a new client still connect after the migration?**
+Chrome runs independently of the Hermes gateway. An existing connection can stay healthy even when a new client cannot load the library it needs. I configured a shared runtime for the browser library and its transport, then tested the loader and remote client with the fallback path unavailable.
 
 The same distinction mattered for document access. I checked that a tool could retrieve a known record, not just that its name appeared in a list. The [Gbrain case study](https://github.com/timsmykov/gbrain-knowledge-base-case-study) covers retrieval separately.
 
 ### 2. Give every recurring job one owner
 
-I separated personal reports, study coordination and infrastructure checks. Before handing over scheduled work, I checked the old triggers and paused the overlapping schedules. I kept completed previews out of the active queue and archived their definitions rather than treating every historical entry as a live job.
+I assigned each recurring job to one profile and checked for overlapping triggers. I kept completed previews in the archive so they would not count as active work.
 
-| Profile | Enabled schedules at cutover |
+| Profile | Enabled schedules |
 | --- | ---: |
 | Personal | 4 |
 | Study | 1 |
 | Infrastructure | 3 |
 
-For example, a storage check produces a report in the Hermes Inbox. A separate service picks up eligible completed reports and archives them in Gbrain. I compared the saved report with the original, then ran reconciliation again. The second pass did not create a duplicate. Keeping the Inbox copy meant that I could check the result independently of the archive.
+For the storage check, I compared the archived report with the Inbox original, then ran reconciliation again. The contents matched, and the second pass created no duplicate.
 
 ### 3. Check what comes back from backup storage
 
@@ -62,6 +62,6 @@ The deployment also exposed a smaller usability issue: notifications for backgro
 
 ## Scope and evidence
 
-I chose the migration boundaries, configured the deployment and integrations, and directed the cutover and validation with AI-assisted engineering tools. Hermes, OpenBot and Gbrain are existing projects. This repository documents the integration; it is not a fork or a copy of the running system.
+I designed the workspace, configured the profiles and integrations, and directed the deployment and verification with AI-assisted engineering tools. Hermes Agent and Gbrain are existing projects. This repository documents my integration, not the underlying platforms.
 
 [Verification notes](verification.md) describe the checks, the evidence available to a reader and the remaining gaps. Live configuration, personal records and credentials are intentionally excluded.
